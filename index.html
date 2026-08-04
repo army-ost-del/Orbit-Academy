@@ -4,9 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Orbit Academy — 36 Months</title>
-<link rel="icon" type="image/png" href="favicon.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#422A4A">
 <meta name="description" content="A decision game about flipping, short-term rentals, and rental property. Run a three-year investing career and find out what the spreadsheet doesn't tell you.">
 <meta name="theme-color" content="#16101F">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -360,7 +357,13 @@ const GLOSSARY = {
   "House hack":"Live in one unit, rent the others. The only strategy that gets you owner-occupied financing — 3-5% down instead of 20-25%.",
   "Liquidity":"Cash you can reach today. The thing that decides whether a bad month is an inconvenience or the end of the run.",
   "Sequence risk":"The order things happen in. Two identical portfolios, one hit by a vacancy in month 3 and one in month 30, end up in very different places.",
-  Leverage:"Debt magnifies the return and the loss equally. It is the reason for most large gains in real estate and the reason for nearly every wipeout."
+  Leverage:"Debt magnifies the return and the loss equally. It is the reason for most large gains in real estate and the reason for nearly every wipeout.",
+  "Perc test":"A soil percolation test. It decides whether ground can carry a septic system, which is what separates recreational land from a buildable lot. The cheapest way to change what a parcel legally is — and a failure is disclosable forever.",
+  "Rollback taxes":"Pennsylvania's Act 319 gives farm and forest land a preferential assessment. Change the use and seven years of the difference comes due with interest. The most common surprise in a rural land deal.",
+  "Entitlement":"Permits, approvals, subdivisions, test results. Value created on paper rather than with a hammer, and usually the highest-return work available on raw land.",
+  "Triple net":"A lease where the tenant pays taxes, insurance and maintenance on top of rent. Lower headline rent, far more predictable net.",
+  "Joint venture":"Two parties, one deal, split by agreement rather than by ownership share. The cheapest way for an operator with no capital to keep working — and the fastest way to lose a friend if the terms are never written down.",
+  "Refinance appraisal":"The number that decides whether a BRRRR returns your capital or traps it in the walls. You control the rehab. You do not control the appraiser."
 };
 
 /* ---------------- state ---------------- */
@@ -369,6 +372,8 @@ const S = {
   peakDebt:0, worstCash:60000, sceneId:null, deals:0, wins:0
 };
 
+function dealStart(s,name){ s.flags.dealNW = netWorth(); s.flags.dealName = name; }
+function dealEnd(s,ok){ s.deals++; if(ok) s.wins++; }
 function note(term){ if(GLOSSARY[term] && !S.notes.includes(term)){ S.notes.push(term); } }
 function log(label, amt){ S.ledger.unshift({m:S.month,label,amt}); }
 function equity(){ return S.props.reduce((a,p)=>a+(p.value-p.debt),0); }
@@ -389,6 +394,7 @@ function settleCash(){
 }
 
 function advance(months){
+  months = Math.max(0, Math.min(months, 36 - S.month));
   for(let i=0;i<months;i++){
     S.month++;
     const b = monthlyBurn();
@@ -1122,11 +1128,11 @@ crossroads:{
   ],
   choices:[
     { label:'Pay the $9,000', note:'Maybe he knows something.',
-      outcomes:[{w:100,next:'final',apply:s=>{s.cash-=9000; log('Mentorship program',-9000); advance(2);},
+      outcomes:[{w:100,next:'hub',apply:s=>{s.cash-=9000; log('Mentorship program',-9000); advance(2);},
         text:'The material is a competent summary of things you could have read for free, delivered in eleven modules with a private community attached. There is nothing fraudulent in it and nothing in it you did not already know from doing the work.',
         lesson:{t:'Notice who is selling and what they are selling',b:'When someone with a proven strategy sells the strategy rather than running it, ask why the teaching is more profitable than the doing. Real education exists and is worth paying for — the tell is whether income comes from deals or from students.'}}]},
     { label:'Spend $400 on a CPA who knows real estate instead', note:'Less exciting. Enormously more useful.',
-      outcomes:[{w:100,next:'final',apply:s=>{
+      outcomes:[{w:100,next:'hub',apply:s=>{
           s.cash-=400; log('CPA consultation',-400);
           const back=Math.round(Math.max(0,netWorth())*0.012)+2200;
           s.cash+=back; log('Depreciation and deductions captured',back); advance(2); s.flags.cpa=true;
@@ -1134,9 +1140,739 @@ crossroads:{
         text:'She finds depreciation you were not taking, an expense category you were mis-classifying, and one election that changes how your next purchase is treated. The $400 comes back several times over in one filing.',
         lesson:{t:'The tax treatment is a large part of the return',b:'Depreciation, deductible expenses, and entity structure materially change what you keep. It is the least discussed and most reliable edge available to a small operator, and it requires a professional rather than a course.'}}]},
     { label:'Write down what you actually learned and move on', note:'Free. Requires being honest with yourself.',
-      outcomes:[{w:100,next:'final',apply:s=>{advance(2); s.flags.reflective=true;},
+      outcomes:[{w:100,next:'hub',apply:s=>{advance(2); s.flags.reflective=true;},
         text:'You spend an evening writing out every number you got wrong: what you assumed, what happened, and by how much. It is uncomfortable reading and it is the most valuable document you own.',
         lesson:{t:'Calibration beats information',b:'You do not need more strategies. You need to know how wrong your estimates tend to be and in which direction, which only comes from comparing what you projected against what happened, deal by deal.'}}]}
+  ]
+},
+
+/* ============ THE HUB — second and third deals ============ */
+
+hub:{
+  chapter:'Between deals', title:'Time left, and something to do with it',
+  concept:['Sequence risk','Liquidity'],
+  body:[
+    s=>`Month ${s.month}. You have <strong>${36-s.month} months</strong> before the three years are up and <strong>${money(s.cash)}</strong> you can reach today.`,
+    s=>s.deals>1
+      ? "You are not learning the business any more. You are running it, which is a different and much quieter activity."
+      : "The first one is done. Whatever it taught you, it taught you at a cost, and the only way to find out whether the lesson took is to do it again with the clock still running.",
+    "What is available to you now is set by two things: how much cash you can actually reach, and how many months are left to see a deal through."
+  ],
+  sheet:s=>({h:'Where you stand',rows:[
+    ['Months remaining', String(36-s.month)],
+    ['Cash on hand', money(s.cash)],
+    ['Properties held', String(s.props.length)],
+    ['Deals completed', String(s.deals)]
+  ]}),
+  choices:[
+    { label:'Eleven acres and a camp in Carbon County', note:'Rural land. Cheap to carry, slow to sell, and the upside is on paper rather than in drywall.',
+      avail:s=>s.cash>=35000 && s.month<=29,
+      why:s=>s.month>29?'Not enough months left to see a land deal through.':`Needs about ${money(35000)} for a land loan down payment. You have ${money(s.cash)}.`,
+      outcomes:[{w:100,next:'land_1',apply:s=>{dealStart(s,'Carbon County land'); advance(1);},
+        text:'You spend a month driving townships in Carbon and Schuylkill, looking at parcels that never make it past the photos. Then one does.',
+        lesson:{t:'Different asset, different clock',b:'Land carries for almost nothing and sells slowly. Houses carry expensively and sell fast. Neither is better — but a strategy that works on one will quietly destroy you on the other.'}}]},
+
+    { label:'The mixed-use building on Main Street', note:'Storefront below, two apartments above. Valued on the income it produces, not on what the neighbours sold for.',
+      avail:s=>s.cash>=44000 && s.month<=27,
+      why:s=>s.month>27?'Commercial takes too long to underwrite and close with this little time left.':`Needs about ${money(44000)} if the seller carries paper, more if a bank does. You have ${money(s.cash)}.`,
+      outcomes:[{w:100,next:'comm_1',apply:s=>{dealStart(s,'Main Street mixed-use'); advance(1);},
+        text:'A commercial broker returns your call, which is itself a small milestone. He sends a one-page setup with a cap rate on it and very little else.',
+        lesson:{t:'Commercial is priced on income',b:'Residential value comes from comparable sales. Commercial value comes from net operating income divided by a cap rate. Change the income and you change the value directly — which is the whole opportunity and the whole risk.'}}]},
+
+    { label:'Buy it, fix it, rent it, refinance it', note:'The BRRRR. Get your capital back out and do it again — if the appraisal cooperates.',
+      avail:s=>s.cash>=36000 && s.month<=25,
+      why:s=>s.month>25?'A rehab plus a seasoning period plus a refinance will not fit in the months left.':`Needs about ${money(36000)} to get in with bridge debt. You have ${money(s.cash)}.`,
+      outcomes:[{w:100,next:'brr_1',apply:s=>{dealStart(s,'BRRRR duplex'); advance(1);},
+        text:'The premise is simple enough to fit on a napkin: buy something ugly with cash, make it worth more, put a tenant in it, then refinance and pull your money back out to do it again.',
+        lesson:{t:'BRRRR is a flip you keep',b:'The mechanics of the buy and rehab are identical to a flip. The difference is the exit — instead of a buyer paying you, a lender does, and lenders are far more conservative than buyers.'}}]},
+
+    { label:'Bring in a partner and do a deal on somebody else\'s capital', note:'You are short of money and not short of experience. That is a tradeable position.',
+      avail:s=>s.cash>=12000 && s.month<=28,
+      why:s=>s.month>28?'No partner is funding a deal that cannot close inside the time left.':`You need at least ${money(12000)} of your own to be taken seriously. You have ${money(s.cash)}.`,
+      outcomes:[{w:100,next:'jv_1',apply:s=>{dealStart(s,'Joint venture'); advance(1);},
+        text:'You stop looking for money you do not have and start looking for someone who has it and does not want the work. It turns out to be a much shorter search.',
+        lesson:{t:'Capital is common; the ability to run a deal is not',b:'Most people who want exposure to property have no interest in doing any of it. Once you can genuinely execute, capital becomes the easier half of the problem — which is the reverse of how it feels when you are starting.'}}]},
+
+    { label:'Refinance what you already own and pull the equity out', note:'Turn a property you cannot spend into cash you can. Costs you monthly income and adds debt.',
+      avail:s=>s.month<=30 && s.props.some(p=>p.type!=='note' && (p.value*0.70 - p.debt) > 18000),
+      why:s=>s.month>30?'Too late in the run to close a refinance and still deploy the money.':'You need meaningful equity in something you own before a lender will hand you cash.',
+      outcomes:[{w:100,next:'hub',apply:s=>{
+          let raised=0;
+          s.props.forEach(p=>{
+            if(p.type==='note') return;
+            const draw = Math.round(p.value*0.70) - p.debt;
+            if(draw > 18000){
+              p.debt += draw;
+              p.monthly -= Math.round(draw*0.072/12);
+              raised += draw;
+            }
+          });
+          const costs = Math.round(raised*0.025)+1800;
+          s.cash += raised - costs;
+          log('Cash-out refinance proceeds', raised-costs);
+          advance(2);
+        },
+        text:'The lender goes to 70% of value, takes two months, and charges you for the privilege. Your cash position transforms and your monthly cash flow gets noticeably worse, because the same rent now services a larger loan.',
+        lesson:{t:'Equity is not liquidity until you borrow against it',b:'A property can be worth a great deal and give you nothing to work with. Refinancing converts trapped value into deployable cash, and the price is a permanently higher payment and less room for a bad month. This is the single most common way small portfolios grow, and the most common way they become fragile.'}}]},
+
+    { label:'Sell what you own and start from cash', note:'Clean slate. You pay the disposition costs and the tax, and you get your options back.',
+      avail:s=>s.month<=31 && s.props.some(p=>p.type!=='note'),
+      why:s=>s.month>31?'Not enough time left to sell and redeploy.':'You have nothing to sell.',
+      outcomes:[{w:100,next:'hub',apply:s=>{
+          let net=0;
+          s.props.filter(p=>p.type!=='note').forEach(p=>{
+            net += p.value - Math.round(p.value*0.05) - Math.round(p.value*0.01) - p.debt - 2400;
+          });
+          s.props = s.props.filter(p=>p.type==='note');
+          s.cash += net; log('Portfolio liquidated', net);
+          advance(3);
+        },
+        text:'Commission, transfer tax, settlement, and the loan payoff all come out before you see anything. What is left is smaller than the equity figure you had been carrying around in your head.',
+        lesson:{t:'Equity on paper is always larger than cash in hand',b:'Roughly six to eight percent of the sale price disappears into disposition costs before the loan is even paid. Anyone tracking net worth by equity alone is overstating what they could actually access, every single time.'}}]},
+
+    { label:'Stop buying. Let what you already own work.', note:'Carry costs, cash flow, and appreciation, applied month by month until the clock runs out.',
+      outcomes:[{w:100,next:'final',apply:s=>{s.flags.chosecoast=true;},
+        text:'You decide you have enough moving parts. The decision feels like giving up and is frequently the correct one.',
+        lesson:{t:'Not deploying is a position',b:'Holding cash has a cost you can calculate and a benefit you cannot — it is what lets you act when something genuinely mispriced appears. Most people are either always deployed or never deployed. Both are a failure to decide.'}}]}
+  ]
+},
+
+/* ============ SECOND PASS · LAND ============ */
+
+land_1:{
+  chapter:'Land · acquisition', title:'The estate does not know what it has',
+  concept:['Comps','Days on market'],
+  body:[
+    "Eleven acres in Carbon County, mostly wooded, with a seasonal stream along the low edge. A 1961 camp — three rooms, a sleeping loft, a stone chimney and a woodstove that still draws. No well, no septic, electric disconnected at the pole.",
+    "The owner died two years ago. The estate is being handled by his daughter in Ohio, who has never seen the property. It has been listed 140 days at $92,000 with no price reduction, which usually means nobody is advising her and nobody local has bothered."
+  ],
+  sheet:{h:'The listing',rows:[
+    ['Asking','$92,000'],
+    ['Acreage','11.4 acres'],
+    ['Days on market','140'],
+    ['Annual property tax','$340'],
+    ['Structure','1961 camp, 640 sq ft']
+  ]},
+  choices:[
+    { label:'Offer full asking and close in three weeks', note:'No negotiation. You want it locked before anyone local drives past it.',
+      avail:s=>s.cash>=92000, why:s=>`Needs ${money(92000)} cash. You have ${money(s.cash)}.`,
+      outcomes:[{w:100,next:'land_2',apply:s=>{
+          s.cash-=92000; log('Land purchase, Carbon County', -92000);
+          s.props.push({name:'Carbon County camp',type:'land',value:92000,debt:0,monthly:-30,held:0});
+          advance(1);
+        },
+        text:'The daughter accepts the same afternoon. At settlement she mentions that two other people had walked it and neither followed up. You paid full price and you own it, which are not the same failure.',
+        lesson:{t:'Certainty of close is worth real money',b:'To an out-of-state estate that has carried a property for two years, a fast clean settlement is worth more than a few thousand dollars of price. You did not get a discount. You got the deal, which is the scarcer thing.'}}]},
+
+    { label:'Offer $71,000 and be genuinely willing to walk', note:'Two years of taxes and no local interest. Find out what she actually wants.',
+      avail:s=>s.cash>=78000, why:s=>`You would need ${money(78000)} to close a counter. You have ${money(s.cash)}.`,
+      outcomes:[
+        {w:55,next:'land_2',apply:s=>{
+          s.cash-=78000; log('Land purchase, Carbon County', -78000);
+          s.props.push({name:'Carbon County camp',type:'land',value:92000,debt:0,monthly:-30,held:0});
+          advance(2);
+        },
+        text:'The counter comes back at $78,000 and a note that she would like it done before the end of the quarter. You take it. You are into an asset the market says is worth $92,000 for $78,000, and that spread is the closest thing to a free lunch in this business.',
+        lesson:{t:'You are negotiating with a timeline, not a price',b:'Sellers who are tired, remote, or settling an estate are solving for done rather than for maximum. Finding out which one you are dealing with is worth more than any negotiating tactic.'}},
+
+        {w:45,next:'land_wait',apply:s=>{advance(2);},
+        text:'She declines without countering, and a week later the listing moves to a different brokerage. You spent two months and a $400 survey review to learn that your read on her motivation was wrong.',
+        lesson:{t:'A lowball has a cost even when it costs nothing',b:'The offer itself is free. The time is not, and neither is the relationship — sellers remember who insulted them, and in a market this small you will meet them again.'}}
+      ]},
+
+    { label:'Buy it with a land loan — 35% down at 9.25%', note:'Keeps most of your cash. Land lending is expensive and the terms are short.',
+      avail:s=>s.cash>=35000, why:s=>`Needs ${money(35000)} for the down payment and closing. You have ${money(s.cash)}.`,
+      outcomes:[{w:100,next:'land_2',apply:s=>{
+          s.cash-=35000; log('Land purchase, 35% down plus closing', -35000);
+          s.props.push({name:'Carbon County camp',type:'land',value:92000,debt:59800,monthly:-491,held:0});
+          advance(2); s.flags.landloan=true;
+        },
+        text:'A local credit union will do it at 9.25% on a fifteen-year amortisation with a balloon at five, and only because you bank there. Two other lenders declined without asking a second question.',
+        lesson:{t:'Banks do not like dirt',b:'Raw land is the first thing a stressed borrower stops paying on — it produces no income and nobody lives there. So lenders demand thirty to forty percent down, charge more, and shorten the term. Cheap land is often expensive to finance, which is precisely why cash buyers get the discounts.'}}]},
+
+    { label:'Pass. The numbers only work if you can build on it, and you do not know that yet.', note:'Disciplined. Possibly also the wrong call.',
+      outcomes:[{w:100,next:'hub',apply:s=>{advance(2); s.flags.passedLand=true;},
+        text:'You let it go. Eleven weeks later it sells for $88,000 to a contractor from Lehighton, who tests the soil and lists it eight months later at $149,000.',
+        lesson:{t:'Perfect information arrives after the deadline',b:'Walking away from a deal you cannot underwrite is correct. Walking away from every deal you cannot underwrite perfectly is how three years go by without a single lesson that cost you anything.'}}]}
+  ]
+},
+
+land_wait:{
+  chapter:'Land · second look', title:'It comes back around',
+  body:[
+    "Ten weeks later the parcel reappears with a new agent at $84,900. The photographs are better and the description now mentions the stream and the game lands, which the first listing never did.",
+    "Nothing about the dirt has changed. The story told about the dirt has changed, and it is working."
+  ],
+  choices:[
+    { label:'Offer $79,000 and close quickly', note:'Meet it near the new ask. You already know the property.',
+      outcomes:[
+        {w:70,next:'land_2',apply:s=>{
+          s.cash-=79000; log('Land purchase, Carbon County', -79000);
+          s.props.push({name:'Carbon County camp',type:'land',value:90000,debt:0,monthly:-30,held:0});
+          advance(2);
+        },
+        text:'Accepted. The new agent tells you privately that three people have asked since the relisting, which is three more than in the previous 140 days.',
+        lesson:{t:'Marketing is not a rounding error',b:'The same parcel, described properly and photographed in decent light, generated more interest in two weeks than in five months. When you sell, this cuts in your favour. When you buy, it means good listings rarely stay cheap.'}},
+
+        {w:30,next:'hub',apply:s=>{advance(2);},
+        text:'You are the second offer. Someone from Palmerton went full ask the day it relisted.',
+        lesson:{t:'Speed is the only edge available to a small buyer',b:'You cannot outbid institutional money and you cannot outwait a motivated seller. You can be the one who shows up first, and on small rural deals that is usually enough.'}}
+      ]},
+
+    { label:'Let it go and stay liquid', note:'There will be another one.',
+      outcomes:[{w:100,next:'hub',apply:s=>{advance(1);},
+        text:'You keep your powder dry. There is another one, eventually, and it is not as good.',
+        lesson:{t:'Deal flow is the constraint, not capital',b:'Most small investors believe they are short of money. They are almost always short of deals. Cash with nothing to buy is a slowly depreciating asset.'}}]}
+  ]
+},
+
+land_2:{
+  chapter:'Land · entitlement', title:'The test that decides what you own',
+  concept:['Perc test','Entitlement'],
+  body:[
+    "Right now you own a hunting camp on eleven acres, and recreational buyers pay recreational prices. If the soil percolates, the same parcel is a buildable homesite — and the buyer pool changes from hunters to retirees, remote workers, and people who want a real house on wooded ground near the game lands.",
+    "The test costs $2,800 and takes a day. A failure is disclosable to every buyer who ever looks at it afterward."
+  ],
+  sheet:{h:'What the test is worth',rows:[
+    ['Perc test cost','$2,800'],
+    ['Value if it passes','~$138,000'],
+    ['Value if it fails','~$84,000'],
+    ['Value if never tested','~$104,000']
+  ]},
+  choices:[
+    { label:'Order the perc test', note:'Find out. The answer is worth more than the parcel is.',
+      outcomes:[
+        {w:58,next:'land_3',apply:s=>{
+          s.cash-=2800; log('Perc test', -2800);
+          const p=s.props.find(x=>x.type==='land'); if(p) p.value=138000;
+          s.flags.perc='pass'; advance(2);
+        },
+        text:'It passes on the second hole. The sewage enforcement officer signs off and you now hold a permit that says a house can go here. Nothing physical about the property changed and it is worth roughly forty thousand dollars more than it was on Tuesday.',
+        lesson:{t:'Entitlement is the highest-return work available on land',b:'A permit, an approval, or a passing test costs thousands and can move value by tens of thousands, because it changes the legal category of the asset rather than its condition. It is also the work almost nobody does, which is why it still pays.'}},
+
+        {w:42,next:'land_3',apply:s=>{
+          s.cash-=2800; log('Perc test', -2800);
+          const p=s.props.find(x=>x.type==='land'); if(p) p.value=84000;
+          s.flags.perc='fail'; advance(2);
+        },
+        text:'It fails. Shallow bedrock across the only clearing with road access, and the alternate site would need a sand mound the buyer would have to pay for. The result goes in the file and the file goes to every future buyer.',
+        lesson:{t:'The downside of a test is that you learn the answer',b:'You bought the option and the option expired worthless. That is the trade, and it was still the right trade — the alternative was selling a possibility you had no evidence for, which is a slower and less honest version of the same loss.'}}
+      ]},
+
+    { label:'Sell it as recreational land and take the sure thing', note:'Hunters do not need a septic system.',
+      outcomes:[{w:100,next:'land_4',apply:s=>{
+          const p=s.props.find(x=>x.type==='land'); if(p) p.value=104000;
+          s.flags.perc='untested'; advance(1);
+        },
+        text:'You leave the question open and market it for what it plainly is: a camp on eleven acres with a stream and game lands two ridges over. It is an easier story to tell and a smaller number at the end of it.',
+        lesson:{t:'Selling the possibility',b:'An untested parcel sells on hope. Hope has value, but never as much as a permit, and the buyer who pays for hope is the one who captures the upside when it turns out to be real.'}}]},
+
+    { label:'Spend $6,000 on the access road and the camp instead', note:'Gravel, a culvert, a new 100-amp service, and a weekend of cleanup.',
+      outcomes:[{w:100,next:'land_3',apply:s=>{
+          s.cash-=6000; log('Access road, service, cleanup', -6000);
+          const p=s.props.find(x=>x.type==='land'); if(p) p.value=118000;
+          s.flags.perc='untested'; s.flags.improved=true; advance(3);
+        },
+        text:'A car can now reach the camp without four-wheel drive, the pole has live service, and the interior no longer smells like 1987. None of it is structural and all of it is visible in a photograph.',
+        lesson:{t:'Cheap work that removes a stated objection',b:'The previous listing had to admit the electric was disconnected and the road was rough. Yours does not. A few thousand dollars spent turning a listing negative into a listing positive routinely returns several times its cost, because you are buying the buyer\'s imagination rather than square footage.'}}]}
+  ]
+},
+
+land_3:{
+  chapter:'Land · the letter', title:'Act 319, and the bill nobody mentions',
+  concept:['Rollback taxes','Carrying cost'],
+  body:[
+    "A letter arrives from the county assessment office. The parcel is enrolled in Clean and Green — Pennsylvania's preferential assessment for farm and forest land — which is why eleven acres has been costing $340 a year.",
+    "The enrollment survives a sale. It does not survive a change of use. If a buyer clears ground and builds, seven years of the difference between the preferential and the market assessment comes due, with interest, and the settlement table is where that argument gets had."
+  ],
+  sheet:{h:'Rollback exposure',rows:[
+    ['Current annual tax','$340'],
+    ['Tax at market assessment','~$1,680'],
+    ['Seven years plus interest','~$9,400']
+  ]},
+  choices:[
+    { label:'Pay the rollback yourself before you list', note:'About $9,400. Removes the argument entirely.',
+      outcomes:[{w:100,next:'land_4',apply:s=>{
+          s.cash-=9400; log('Act 319 rollback taxes paid', -9400);
+          s.flags.rollbackClear=true; advance(1);
+        },
+        text:'You write the check and the parcel comes out of the program clean. Your listing says nothing about rollback taxes because there is nothing to say.',
+        lesson:{t:'Remove the objection before it gets raised',b:'A disclosed liability at settlement becomes a price negotiation, and buyers discount uncertainty more than they discount cost. Paying $9,400 to delete a paragraph from the disclosure routinely recovers more than $9,400.'}}]},
+
+    { label:'Disclose it and let the buyer deal with it', note:'It is their change of use, after all.',
+      outcomes:[{w:100,next:'land_4',apply:s=>{s.flags.rollbackOpen=true; advance(1);},
+        text:'Legally correct and commercially expensive. Every showing now includes a conversation about a number nobody can pin down, and buyers price uncertainty at more than it costs.',
+        lesson:{t:'Every unresolved item becomes a price concession',b:'Buyers do not discount by the expected cost of a problem. They discount by the worst plausible cost, plus something for the aggravation of having to think about it.'}}]},
+
+    { label:'Keep it enrolled and market it to hunters', note:'Never trigger the rollback. Sell it as what it already is.',
+      outcomes:[{w:100,next:'land_4',apply:s=>{s.flags.recOnly=true; advance(2);},
+        text:'You lean into it. The $340 tax bill goes in the listing in bold, because to a buyer who wants a camp and nothing more, an eleven-acre property that costs less to hold than a phone plan is genuinely appealing.',
+        lesson:{t:'Clean and Green is a subsidy for not developing',b:'The program exists to keep land undeveloped, and it works — the low carrying cost makes holding almost free, which is exactly why so much rural Pennsylvania acreage sits unimproved for generations.'}}]}
+  ]
+},
+
+land_4:{
+  chapter:'Land · exit', title:'Who actually buys eleven acres',
+  body:[
+    "The parcel is what it is going to be. What remains is finding the person for whom it is worth the most, which is not the same as putting it on the open market and waiting.",
+    "Land sells slowly. The carrying cost is nearly nothing, which means for once time is not the enemy."
+  ],
+  choices:[
+    { label:'Call the adjoining landowner before you list anything', note:'He has farmed beside it for thirty years.',
+      outcomes:[
+        {w:45,next:'hub',apply:s=>{
+          const p=s.props.find(x=>x.type==='land'); const v=p?p.value:104000;
+          const gross=Math.round(v*1.12), net=gross-Math.round(gross*0.01)-2400;
+          s.cash+=net; log('Land sold to adjoining owner', net);
+          s.props=s.props.filter(x=>x.type!=='land');
+          advance(3); dealEnd(s,true);
+        },
+        text:'He has wanted the stream frontage since the nineties and has been waiting for the old man to die without ever quite saying so. He pays a premium, in cash, and there is no agent on either side.',
+        lesson:{t:'The adjacent owner is the best buyer you will ever have',b:'Assemblage value is real — a parcel is worth more to the person whose land it touches than to anyone else on earth, because it solves a problem only they have. On rural land this call should always come before the listing.'}},
+
+        {w:55,next:'hub',apply:s=>{
+          const p=s.props.find(x=>x.type==='land'); const v=p?p.value:104000;
+          const net=v-Math.round(v*0.06)-Math.round(v*0.01)-2400;
+          s.cash+=net; log('Land sold on the open market', net);
+          s.props=s.props.filter(x=>x.type!=='land');
+          advance(6); dealEnd(s,true);
+        },
+        text:'He is polite and not interested. You list it, and it takes six months to find the buyer who wanted exactly this — which on rural land is normal rather than a sign of anything.',
+        lesson:{t:'Land does not have a market, it has a buyer',b:'A house has dozens of comparable buyers at any moment. An eleven-acre parcel has a handful in a given year, and your job is to still be holding it when one of them appears. This is why cheap carrying cost matters more than anything else in a land deal.'}}
+      ]},
+
+    { label:'List it with a land specialist at market', note:'Someone whose photographs do not come off a phone.',
+      outcomes:[{w:100,next:'hub',apply:s=>{
+          const p=s.props.find(x=>x.type==='land'); const v=p?p.value:104000;
+          const net=v-Math.round(v*0.06)-Math.round(v*0.01)-2400;
+          s.cash+=net; log('Land sold', net);
+          s.props=s.props.filter(x=>x.type!=='land');
+          advance(4); dealEnd(s,true);
+        },
+        text:'Drone footage, a walked boundary, a plat, and the game lands marked on the map. It sells in four months at close to ask, which is a fast land sale.',
+        lesson:{t:'Land is sold with information',b:'Buyers of raw ground are trying to picture something that is not there yet. Surveys, permits, plats, and honest boundary marking do not change the dirt — they remove the doubt, and doubt is what discounts land.'}}]},
+
+    { label:'Seller-finance it at 8% over ten years', note:'A much bigger number, arriving very slowly.',
+      outcomes:[{w:100,next:'hub',apply:s=>{
+          const p=s.props.find(x=>x.type==='land'); const v=p?p.value:104000;
+          const price=Math.round(v*1.18), down=Math.round(price*0.15);
+          s.cash+=down; log('Seller-financed sale, down payment', down);
+          s.props=s.props.filter(x=>x.type!=='land');
+          s.props.push({name:'Land note receivable',type:'note',value:price-down,debt:0,monthly:Math.round((price-down)*0.08/12)+180,held:0});
+          advance(3); dealEnd(s,true); s.flags.sellerfi=true;
+        },
+        text:'You carry the paper. The buyer could not get a bank to lend on raw land — almost nobody can — so he pays eighteen percent more than a cash buyer would, and you receive it a few hundred dollars at a time for the next decade.',
+        lesson:{t:'Financing the buyer widens the pool and narrows your liquidity',b:'Banks rarely lend on raw land, so cash buyers set the price and the price is low. Carrying the note lets you sell to everyone else, at a premium, in exchange for becoming a lender — with a lender\'s paperwork, a lender\'s risk, and none of a seller\'s cash.'}}]}
+  ]
+},
+
+/* ============ SECOND PASS · JOINT VENTURE ============ */
+
+jv_1:{
+  chapter:'Joint venture · terms', title:"Somebody else's money",
+  concept:['Joint venture','Leverage'],
+  body:[
+    "You are short of capital and no longer short of experience, which is a specific and common position. A man you know from the range has ninety thousand dollars sitting in a savings account earning almost nothing, and he has been asking what you actually do all summer.",
+    "He does not want to swing a hammer or take a call from a tenant. He wants his money to do something. The entire question is what you write down before it does."
+  ],
+  sheet:{h:'What each side brings',rows:[
+    ['His capital','$90,000'],
+    ['Your capital','the deal, the work, the management'],
+    ['Target property','rowhome, needs cosmetics and a roof'],
+    ['Projected profit','$38,000 before tax']
+  ]},
+  choices:[
+    { label:'Fifty-fifty, in writing, with an attorney drafting it', note:'$1,800 and two weeks. Defines who decides what, and what happens if it goes badly.',
+      outcomes:[{w:100,next:'jv_2',apply:s=>{
+          s.cash-=1800; log('JV operating agreement drafted', -1800);
+          s.flags.jvpapered=true; advance(2);
+        },
+        text:'The agreement covers capital contributions, who has authority to spend, how profit splits, what happens if the property does not sell, and how either of you exits. It is four pages and most of it will never matter. The part that matters, you cannot identify in advance.',
+        lesson:{t:'The document is for the version where it goes wrong',b:'Partnership agreements are drafted during the optimistic phase and read during the bad one. Be aware too that a passive investor collecting a share of profits from your work can meet the legal definition of a security — which is a real filing question, not a formality, and the reason this conversation belongs with an attorney rather than at a kitchen table.'}}]},
+
+    { label:'Handshake. You have known him fifteen years.', note:'Faster, free, and entirely dependent on nothing going wrong.',
+      outcomes:[
+        {w:55,next:'jv_2',apply:s=>{s.flags.jvhandshake=true; advance(1);},
+        text:'It works. The deal goes roughly to plan, you split it the way you said you would, and he tells three people at the club that you are straight with money.',
+        lesson:{t:'It usually works, which is the problem',b:'Informal partnerships succeed most of the time, and that track record is exactly what makes people stop papering them. The failure is rare, uninsurable, and costs you both the money and the friendship.'}},
+
+        {w:45,next:'jv_2',apply:s=>{s.flags.jvdispute=true; advance(2); s.cash-=4200; log('Partnership dispute, legal costs', -4200);},
+        text:'A roof turns into a roof plus rafters plus two months, and he understood the timeline differently than you did. Nothing dishonest happens. You each remember the conversation accurately and differently, and it costs four thousand dollars and a friendship to sort out.',
+        lesson:{t:'Honest people remember conversations differently',b:'Most partnership disputes are not fraud. They are two reasonable people who agreed on the upside and never discussed the downside, discovering months later that they had different deals in mind the whole time.'}}
+      ]},
+
+    { label:'Borrow it from him at 10% instead and keep all the profit', note:'A loan, not a partnership. He gets a fixed return whatever happens.',
+      outcomes:[{w:100,next:'jv_2',apply:s=>{
+          s.cash+=90000; s.emergency=(s.emergency||0)+90000;
+          log('Private loan from partner @10%', 90000);
+          s.flags.jvdebt=true; advance(1);
+        },
+        text:'He prefers it, honestly — a fixed ten percent secured by a property is a better deal than his savings account and he does not have to understand construction. You now owe ninety thousand dollars regardless of how the deal performs.',
+        lesson:{t:'Debt and equity split the risk differently',b:'An equity partner shares your loss. A lender does not — he gets his return first and in full, and everything that goes wrong comes out of your side. Debt is cheaper when you are right and far more dangerous when you are not.'}}]}
+  ]
+},
+
+jv_2:{
+  chapter:'Joint venture · the split', title:'What is left after everybody is paid',
+  concept:['Ordinary income','Disposition cost'],
+  body:[
+    "The rowhome takes four months instead of three, which is normal, and sells for slightly under the projection, which is also normal. What remains is the arithmetic of who gets what.",
+    "This is the part of a partnership nobody rehearses and everybody remembers."
+  ],
+  choices:[
+    { label:'Split the profit as agreed and pay him first', note:'Your share is smaller. Your reputation is intact.',
+      outcomes:[{w:100,next:'hub',apply:s=>{
+          const gross=34000;
+          if(s.flags.jvdebt){
+            const interest=Math.round(90000*0.10*5/12);
+            s.cash += gross - interest;
+            s.cash -= 90000; s.emergency=Math.max(0,(s.emergency||0)-90000);
+            log('JV profit, loan and interest repaid', gross-interest);
+          } else {
+            const share=Math.round(gross*0.5);
+            s.cash += share; log('JV profit share', share);
+          }
+          advance(5); dealEnd(s,true); s.flags.jvclean=true;
+        },
+        text:'His capital goes back first, then the split. He asks whether you have another one, which is the only review that matters in this business.',
+        lesson:{t:'Return of capital comes before return on capital',b:'The order of payment is the whole structure of a partnership. Paying your partner\'s principal back before either of you takes profit is the standard waterfall, it costs you nothing when the deal works, and it is the single clearest signal that you know what you are doing.'}}]},
+
+    { label:'Take a management fee off the top first, then split', note:'You did all the work. It is defensible — if it was agreed in advance.',
+      outcomes:[
+        {w:100,next:'hub',apply:s=>{
+          const gross=34000;
+          const fee=6000;
+          if(s.flags.jvpapered){
+            s.cash += fee + Math.round((gross-fee)*0.5);
+            log('JV management fee and profit share', fee+Math.round((gross-fee)*0.5));
+            s.flags.jvclean=true;
+          } else {
+            s.cash += fee + Math.round((gross-fee)*0.5);
+            log('JV fee and share, disputed', fee+Math.round((gross-fee)*0.5));
+            s.flags.jvsour=true;
+          }
+          advance(5); dealEnd(s,true);
+        },
+        text:s=>s.flags && s.flags.jvpapered
+          ? 'It was in the agreement, so it is simply what happens. He reads the settlement sheet, sees the fee he already knew about, and signs.'
+          : 'It was never written down. He does not argue and he does not invest with you again, and you find out later he told two other people why.',
+        lesson:{t:'A fee disclosed in advance is compensation; the same fee disclosed afterward is a deduction from trust',b:'Charging for your work is legitimate and most operators undercharge. The number is not the issue — the timing of the disclosure is. Anything a partner learns at settlement that he did not know at signing reads as something you hid, whether or not you did.'}}
+      ]},
+
+    { label:'Roll his capital and yours straight into a second property together', note:'Nobody takes money off the table. Momentum.',
+      outcomes:[{w:100,next:'hub',apply:s=>{
+          const gross=34000;
+          s.cash += Math.round(gross*0.25);
+          log('JV profit, majority reinvested', Math.round(gross*0.25));
+          advance(6); dealEnd(s,true); s.flags.jvrolled=true;
+        },
+        text:'You both agree it is obvious. Neither of you has actually seen a distribution, the partnership is now larger and less liquid than it was, and the first time either of you needs cash it will be at an inconvenient moment.',
+        lesson:{t:'A partner who has never been paid is not yet a satisfied partner',b:'Reinvesting is efficient and it defers the only real test of the relationship, which is whether money actually comes back out. Distribute something, even a token amount, before you compound. It converts an abstract agreement into a demonstrated one.'}}]}
+  ]
+},
+
+/* ============ SECOND PASS · COMMERCIAL ============ */
+
+comm_1:{
+  chapter:'Commercial · underwriting', title:'A cap rate on a single sheet of paper',
+  concept:['Cap rate','Vacancy'],
+  body:[
+    "A brick building on the main street of a borough that has seen better decades. A storefront at grade — a hair salon, nineteen years in place — and two apartments above it, both occupied.",
+    "The broker's setup shows an 11.6% capitalisation rate. Comparable buildings in better boroughs trade around eight. That gap means one of two things: you have found something the market missed, or the income on this page is not the income that arrives."
+  ],
+  sheet:{h:"The broker's numbers",rows:[
+    ['Asking','$265,000'],
+    ['Gross rents','$3,850 / mo'],
+    ['Taxes, insurance, maintenance','$1,290 / mo'],
+    ['Net operating income','$30,720 / yr'],
+    ['Implied cap rate','11.6%']
+  ]},
+  choices:[
+    { label:'Ask for two years of bank statements and every signed lease', note:'Not the rent roll. The deposits.',
+      outcomes:[{w:100,next:'comm_2',apply:s=>{advance(2); s.flags.diligent=true;},
+        text:'It takes three weeks and two follow-ups. The apartments are exactly as described. The salon is month-to-month, has never signed anything, and is four months behind — the rent roll counts income that has not arrived since spring.',
+        lesson:{t:'A rent roll is a claim; a bank statement is evidence',b:'The single most common misrepresentation in small commercial real estate is a rent roll listing contractual rent rather than collected rent. The deposits either exist or they do not, and it takes one request to find out.'}}]},
+
+    { label:"Take the broker's numbers and move before someone else does", note:'An 11.6 cap does not sit around.',
+      outcomes:[
+        {w:35,next:'comm_2',apply:s=>{advance(1); s.flags.lucky=true;},
+        text:'You go under contract in four days. Halfway through the inspection period you ask an offhand question about the salon and discover she has never signed a lease and is four months behind. You still have your deposit and your out.',
+        lesson:{t:'The inspection period is the diligence you skipped',b:'Moving fast is a genuine edge. It only works if the contract preserves your ability to discover what you did not check before signing.'}},
+
+        {w:65,next:'comm_2',apply:s=>{advance(1); s.flags.rushed=true; s.cash-=6000; log('Non-refundable deposit at risk',-6000);},
+        text:'To win it you waive diligence and put $6,000 down hard. Two weeks later the salon owner mentions, in passing and without embarrassment, that she has not paid since March.',
+        lesson:{t:'Waiving diligence is buying the seller\'s description',b:'Competitive terms are how small buyers win deals. They are also how small buyers buy problems, because the protections you waive are precisely the ones that would have told you what you were getting.'}}
+      ]},
+
+    { label:'Pass. You have never operated commercial and this is not the one to learn on.', note:'A nineteen-year tenant with no lease is somebody else\'s education.',
+      outcomes:[{w:100,next:'hub',apply:s=>{advance(1); s.flags.passedComm=true;},
+        text:'You send a polite decline. It sells four months later to a buyer from out of the area, and within a year the storefront is empty and the building is back on the market for less.',
+        lesson:{t:'Knowing what you cannot yet operate',b:'The skill required to buy an asset and the skill required to run it are different, and the second one is where small commercial deals fail. There is no shame in a category you are not ready for — only in finding out afterward.'}}]}
+  ]
+},
+
+comm_2:{
+  chapter:'Commercial · the tenant', title:'Nineteen years and no signature',
+  concept:['Vacancy','Triple net'],
+  body:[
+    "She has cut hair in that room since 2007. There is no lease, there never was, and the previous owner took cash when she was short and made it up later. She is four months behind and entirely open about it.",
+    "She is also the reason the building has a ground-floor tenant at all. A vacant storefront on that street stays vacant, and the apartments above rent regardless."
+  ],
+  sheet:{h:'The storefront',rows:[
+    ['Current rent','$1,150 / mo'],
+    ['Market rent','$1,600 / mo'],
+    ['Arrears','$4,600'],
+    ['Comparable storefront vacancy','7–14 months']
+  ]},
+  choices:[
+    { label:'Forgive the arrears, sign her to a three-year lease at $1,400', note:'Below market, on paper, and paying.',
+      outcomes:[{w:100,next:'comm_3',apply:s=>{
+          s.cash-=85700; log('Building purchase, 30% down plus closing', -85700);
+          s.props.push({name:'Main Street mixed-use',type:'comm',value:290000,debt:185500,monthly:885,held:0});
+          advance(2); s.flags.leasesigned=true;
+        },
+        text:'She cries a little and signs. Below-market rent from a tenant with nineteen years of loyalty and a signed document beats market rent from a hypothetical tenant who does not exist yet.',
+        lesson:{t:'Occupied below market beats vacant at market',b:'A signed lease is an asset that shows up directly in the building\'s value, because commercial property is worth a multiple of its income. Two hundred dollars a month of foregone rent is cheap compared to a year of nothing.'}}]},
+
+    { label:'Give her notice and re-tenant at $1,600', note:'The number is the number.',
+      outcomes:[
+        {w:40,next:'comm_3',apply:s=>{
+          s.cash-=85700; log('Building purchase, 30% down plus closing', -85700);
+          s.props.push({name:'Main Street mixed-use',type:'comm',value:302000,debt:185500,monthly:1155,held:0});
+          advance(4);
+        },
+        text:'A physical therapy practice takes it inside two months at full ask. You got the number and you got lucky, in that order.',
+        lesson:{t:'It works often enough to be dangerous',b:'Repricing a below-market tenant is the standard commercial value-add play and it does work. The reason it is dangerous is that the version where it works and the version where it does not look identical on the day you make the decision.'}},
+
+        {w:60,next:'comm_3',apply:s=>{
+          s.cash-=85700; log('Building purchase, 30% down plus closing', -85700);
+          s.props.push({name:'Main Street mixed-use',type:'comm',value:268000,debt:185500,monthly:-405,held:0});
+          advance(4); s.flags.storefrontempty=true;
+        },
+        text:'She is gone in sixty days and takes her clientele two blocks east. The storefront is still dark nine months later. You are carrying the whole building on two apartments, and the building\'s value has fallen because its income has.',
+        lesson:{t:'Commercial vacancy is measured in quarters',b:'A residential unit re-rents in weeks. A small-town storefront can sit for a year, and because the asset is valued on income, every empty month reduces what the building is worth — not just what it earns.'}}
+      ]},
+
+    { label:'Ask the seller to carry the paper — 15% down at 6.5%', note:'He is seventy-one and retiring. He may want income more than a lump sum.',
+      avail:s=>s.cash>=44000, why:s=>`Needs ${money(44000)} for 15% down plus closing. You have ${money(s.cash)}.`,
+      outcomes:[{w:100,next:'comm_3',apply:s=>{
+          s.cash-=43950; log('Building purchase, seller-financed, 15% down', -43950);
+          s.props.push({name:'Main Street mixed-use',type:'comm',value:282000,debt:225250,monthly:700,held:0});
+          advance(3); s.flags.sellercarry=true;
+        },
+        text:'His accountant likes it — spreading the gain across years instead of taking it all in one, and 6.5% secured by a building he knows beats anything the bank is paying him. You are in for a fraction of what a lender would have required.',
+        lesson:{t:'A retiring owner may want income more than a cheque',b:'Seller financing solves the seller\'s tax problem and your down-payment problem at the same time, which is why it closes deals that banks would not touch. The trade is a shorter term and a seller who is now your lender — and who knows exactly what the building is worth if he takes it back.'}}]},
+
+    { label:'Re-trade the price down to $228,000 to reflect an empty storefront', note:'Buy it as though she is already gone.',
+      outcomes:[
+        {w:55,next:'comm_3',apply:s=>{
+          s.cash-=73800; log('Building purchase, re-traded, 30% down plus closing', -73800);
+          s.props.push({name:'Main Street mixed-use',type:'comm',value:272000,debt:159600,monthly:1094,held:0});
+          advance(3); s.flags.retraded=true;
+        },
+        text:'The seller grumbles and accepts, because the discovery is documented and any other buyer will find the same thing. She stays, keeps paying what she can, and everything she pays is upside you did not underwrite.',
+        lesson:{t:'Underwrite to the income you are confident in',b:'Price the asset on the revenue you would bet on. Anything above that is a bonus rather than an assumption, and a deal that only works if the fragile income holds is a deal that does not work.'}},
+
+        {w:45,next:'hub',apply:s=>{advance(2);},
+        text:'He refuses and takes it off the market entirely, telling you he will wait for someone who understands the neighbourhood. You are out your diligence costs and your time.',
+        lesson:{t:'Re-trading has a real failure rate',b:'A justified price reduction is still a renegotiation, and sellers with holding power sometimes choose pride. Ask for the reduction anyway — just do not spend the deal before you have it.'}}
+      ]}
+  ]
+},
+
+comm_3:{
+  chapter:'Commercial · the hold', title:'What the building is actually worth now',
+  concept:['Cap rate','Cash-on-cash'],
+  body:[
+    "Commercial value is arithmetic. Net operating income divided by the cap rate the market applies to buildings like this one. Change the income and the value moves by roughly twelve times the change.",
+    "That is the whole game in this asset class, and it works in both directions with equal enthusiasm."
+  ],
+  choices:[
+    { label:'Convert both apartments to triple-net-style leases and raise rents at renewal', note:'Tenants pay their own utilities. Slower, cleaner, permanent.',
+      outcomes:[{w:100,next:'hub',apply:s=>{
+          const p=s.props.find(x=>x.type==='comm');
+          if(p){ p.monthly+=340; p.value=Math.round(p.value*1.09); }
+          advance(6); dealEnd(s,true);
+        },
+        text:'Two renewals, two conversations, no drama. The building nets a few hundred dollars more each month and is worth roughly nine percent more than it was, because you did not raise the rent so much as you stopped paying somebody else\'s heating bill.',
+        lesson:{t:'Expense reduction is worth the same as revenue',b:'Net operating income does not care whether a dollar came from higher rent or lower expenses, and the value is a multiple of NOI either way. Cutting a recurring expense is usually easier and more durable than raising a rent.'}}]},
+
+    { label:'Refinance out at 70% of the new value and take the cash', note:'Put the equity to work somewhere else.',
+      outcomes:[{w:100,next:'hub',apply:s=>{
+          const p=s.props.find(x=>x.type==='comm');
+          if(p){
+            const loan=Math.round(p.value*0.70);
+            p.debt+=loan; p.monthly-=Math.round(loan*0.079/12);
+            s.cash+=loan-4200; log('Commercial refinance proceeds', loan-4200);
+          }
+          advance(5); dealEnd(s,true);
+        },
+        text:'A local bank lends at 7.9% on a twenty-year amortisation with a five-year balloon, which is what commercial paper looks like. Most of the equity comes back as cash and the monthly cash flow is a fraction of what it was.',
+        lesson:{t:'Commercial debt balloons',b:'Residential mortgages run thirty years at a fixed rate. Commercial loans typically amortise over twenty and come due in five, which means you are refinancing into whatever rate environment exists in year five whether you like it or not.'}}]},
+
+    { label:'Sell it to the tenant', note:'She has run a business in that room for nineteen years and has never owned it.',
+      outcomes:[{w:100,next:'hub',apply:s=>{
+          const p=s.props.find(x=>x.type==='comm');
+          const v=p?p.value:280000;
+          const net=Math.round(v*1.05)-Math.round(v*0.03)-3800;
+          s.cash+=net; log('Building sold to sitting tenant', net);
+          s.props=s.props.filter(x=>x.type!=='comm');
+          advance(5); dealEnd(s,true);
+        },
+        text:'She had never considered it possible and her credit union says yes. No listing, no commission, no showings, and a buyer who knows exactly what the roof does in February.',
+        lesson:{t:'The best buyer is often already in the building',b:'Sitting tenants know the asset, need no marketing, and pay for the certainty of not being displaced. It is the commercial equivalent of calling the adjoining landowner, and almost nobody thinks to do it.'}}]}
+  ]
+},
+
+/* ============ SECOND PASS · BRRRR ============ */
+
+brr_1:{
+  chapter:'BRRRR · the buy', title:'The one you are not going to sell',
+  concept:['BRRRR','ARV'],
+  body:[
+    "A duplex in a working neighbourhood, bought with cash because no lender will touch it in its current condition. The mechanics of the buy and the rehab are identical to a flip. The exit is not — instead of a buyer paying you, a lender does.",
+    "That distinction is the entire deal. Buyers get excited. Appraisers do not."
+  ],
+  sheet:{h:'The plan',rows:[
+    ['Purchase, cash','$118,000'],
+    ['Rehab budget','$46,000'],
+    ['All-in','$164,000'],
+    ['Estimated after-repair value','$232,000'],
+    ['Refinance at 75% of ARV','$174,000']
+  ]},
+  choices:[
+    { label:'Do the full rehab as budgeted', note:'Kitchens, baths, mechanicals, roof. The whole scope.',
+      avail:s=>s.cash>=164000,
+      why:s=>`Needs ${money(164000)} in cash. You have ${money(s.cash)}.`,
+      outcomes:[{w:100,next:'brr_2',apply:s=>{
+          s.cash-=164000; log('BRRRR purchase and full rehab', -164000);
+          s.props.push({name:'BRRRR duplex',type:'rental',value:232000,debt:0,monthly:-140,held:0});
+          advance(5); s.flags.fullscope=true;
+        },
+        text:'Five months and the budget holds within four thousand dollars, which is as close to on-plan as this work gets. Both units are leased within three weeks of the last inspection.',
+        lesson:{t:'The rehab is the part you control',b:'Scope, cost, and schedule are genuinely within your influence and they are where most people focus. The number that decides whether this strategy works is set by someone who will spend forty minutes in the building.'}}]},
+
+    { label:'Do a lighter rehab and keep more cash', note:'Cosmetic plus mechanicals. Leave the kitchens.',
+      avail:s=>s.cash>=142000, why:s=>`Needs ${money(142000)} cash. You have ${money(s.cash)}.`,
+      outcomes:[{w:100,next:'brr_2',apply:s=>{
+          s.cash-=142000; log('BRRRR purchase and partial rehab', -142000);
+          s.props.push({name:'BRRRR duplex',type:'rental',value:206000,debt:0,monthly:-110,held:0});
+          advance(3); s.flags.lightscope=true;
+        },
+        text:'Faster, cheaper, and the units rent almost as well — tenants care about clean and functional more than they care about new. The appraiser, however, is comparing your kitchens to the renovated comparables down the street.',
+        lesson:{t:'Tenants and appraisers value different things',b:'Rentability and appraised value diverge. Finishes that do nothing for your rent can still move the appraisal, because the appraisal is driven by comparable sales rather than by what a tenant would pay.'}}]},
+
+    { label:'Buy it with hard money instead and keep your cash liquid', note:'12% and two points, refinance out of it later.',
+      outcomes:[{w:100,next:'brr_2',apply:s=>{
+          const loan=131000;
+          s.cash-=(164000-loan)+Math.round(loan*0.02);
+          log('BRRRR down payment, rehab and points', -((164000-loan)+Math.round(loan*0.02)));
+          s.props.push({name:'BRRRR duplex',type:'rental',value:232000,debt:loan,monthly:-Math.round(loan*0.12/12)-260,held:0});
+          advance(5); s.flags.hardmoney=true;
+        },
+        text:'You keep roughly fifty thousand dollars of powder dry and pay about thirteen hundred a month for the privilege. If the refinance lands on schedule that is a cheap option. If it does not, the meter keeps running.',
+        lesson:{t:'Bridge debt is a bet on your own timeline',b:'Hard money preserves liquidity and buys speed, and it prices in monthly. It is a rational trade when the exit is near and certain, and it is how a delayed refinance turns a good deal into a forced sale.'}}]}
+  ]
+},
+
+brr_2:{
+  chapter:'BRRRR · the appraisal', title:'Forty minutes with a clipboard',
+  concept:['Refinance appraisal','Appraisal gap'],
+  body:[
+    "The work is done, the tenants are in, and the bank orders the appraisal. You have been through the building a thousand times. He will be in it for under an hour, and his number decides whether your capital comes back or stays in the walls.",
+    "There is exactly one thing you can do about it, and it is legal, ordinary, and skipped by almost everyone."
+  ],
+  choices:[
+    { label:'Meet him there with a packet: scope of work, receipts, leases, and your comparables', note:'Not pressure. Information he would otherwise have to guess at.',
+      outcomes:[
+        {w:66,next:'brr_3',apply:s=>{
+          const p=s.props.find(x=>x.name==='BRRRR duplex');
+          if(p){
+            const loan=Math.round(p.value*0.75)-p.debt;
+            p.debt+=loan; p.monthly-=Math.round(loan*0.071/12);
+            s.cash+=loan-3400; log('Cash-out refinance proceeds', loan-3400);
+          }
+          advance(2); s.flags.refiok=true;
+        },
+        text:'He takes the packet, uses two of your three comparables, and comes in at value. The bank funds at 75% and most of your capital comes back out with the property still in your name and a tenant paying the note.',
+        lesson:{t:'Appraisers are not adversaries, they are under-informed',b:'An appraiser has limited time and no knowledge of what is behind your walls. Handing him documented scope, cost, and relevant comparables is not influence — it is the difference between an opinion formed with your evidence and one formed without it.'}},
+
+        {w:34,next:'brr_3',apply:s=>{
+          const p=s.props.find(x=>x.name==='BRRRR duplex');
+          if(p){
+            p.value=Math.round(p.value*0.88);
+            const loan=Math.max(0,Math.round(p.value*0.75)-p.debt);
+            p.debt+=loan; p.monthly-=Math.round(loan*0.071/12);
+            s.cash+=Math.max(0,loan-3400); log('Cash-out refinance, short of plan', Math.max(0,loan-3400));
+          }
+          advance(2); s.flags.refishort=true;
+        },
+        text:'He comes in twelve percent under. There are no genuinely comparable sales on your side of the street this year, and he will not reach further out. The bank lends on his number, not on yours, and a chunk of your money stays in the building.',
+        lesson:{t:'The comparables set the ceiling, not the work',b:'You can renovate past what the neighbourhood supports. If no similar property has sold at your target value, the appraiser has nothing to justify it with — which is why the ARV must be checked before the rehab is scoped, not after.'}}
+      ]},
+
+    { label:'Leave the key and let him do his job', note:'It is a professional opinion. Interfering feels wrong.',
+      outcomes:[
+        {w:38,next:'brr_3',apply:s=>{
+          const p=s.props.find(x=>x.name==='BRRRR duplex');
+          if(p){
+            const loan=Math.round(p.value*0.75)-p.debt;
+            p.debt+=loan; p.monthly-=Math.round(loan*0.071/12);
+            s.cash+=loan-3400; log('Cash-out refinance proceeds', loan-3400);
+          }
+          advance(2); s.flags.refiok=true;
+        },
+        text:'He finds the right comparables on his own and comes in at value. It worked, and you have no idea whether that was the work or the luck.',
+        lesson:{t:'A good outcome does not validate the process',b:'This is the same trap as judging a strategy by one deal. The absence of a bad result is not evidence that the risk was not there.'}},
+
+        {w:62,next:'brr_3',apply:s=>{
+          const p=s.props.find(x=>x.name==='BRRRR duplex');
+          if(p){
+            p.value=Math.round(p.value*0.86);
+            const loan=Math.max(0,Math.round(p.value*0.75)-p.debt);
+            p.debt+=loan; p.monthly-=Math.round(loan*0.071/12);
+            s.cash+=Math.max(0,loan-3400); log('Cash-out refinance, well short', Math.max(0,loan-3400));
+          }
+          advance(2); s.flags.refishort=true;
+        },
+        text:'He pulls three comparables from a weaker block half a mile away, does not know the roof and the service are new because nothing visible says so, and lands fourteen percent light. Your money is now in a wall.',
+        lesson:{t:'Undocumented work is invisible work',b:'A new roof, new service, and new plumbing look exactly like old roof, old service and old plumbing from the middle of a finished room. If you do not tell him, the value you created does not exist on his form.'}}
+      ]}
+  ]
+},
+
+brr_3:{
+  chapter:'BRRRR · repeat, or not', title:'Whether the R at the end actually happens',
+  concept:['DSCR','Liquidity'],
+  body:[
+    s=>s.flags.refishort
+      ? "The refinance came in light, which means a meaningful share of your capital is still in the building. You own a performing rental. You just cannot use the money that is in it."
+      : "The refinance landed. You own a rental with a tenant paying the note, and most of your capital is back in your hands — which is the entire point of the strategy and the part that fails most often.",
+    "This is where BRRRR either compounds or quietly becomes buy-and-hold with extra steps."
+  ],
+  choices:[
+    { label:'Keep it, and take the lesson rather than another property', note:'One performing rental is not nothing.',
+      outcomes:[{w:100,next:'hub',apply:s=>{advance(2); dealEnd(s,true);},
+        text:'You stop, write down what the appraisal taught you, and let a tenant pay down the balance for a while.',
+        lesson:{t:'Compounding requires surviving',b:'The strategy is designed to repeat, and repetition only helps if each cycle leaves you solvent. An operator who does three deals in three years and stays liquid beats one who does six and is forced to sell into a bad month.'}}]},
+
+    { label:'Pull the equity and go again immediately', note:'The R stands for repeat. That was the plan.',
+      outcomes:[{w:100,next:'hub',apply:s=>{advance(1); dealEnd(s,true); s.flags.aggressive=true;},
+        text:'You start looking the same week. The capital is working, the tenant is paying, and your margin for error is now whatever is left in the account.',
+        lesson:{t:'Velocity and fragility are the same variable',b:'Redeploying immediately maximises the number of cycles and minimises the buffer. It is how small portfolios become real ones, and it is how they end — the difference is usually whether an unplanned expense arrives before or after the next refinance.'}}]},
+
+    { label:'Sell it instead and take the gain', note:'It appraised. Somebody will pay it.',
+      outcomes:[{w:100,next:'hub',apply:s=>{
+          const p=s.props.find(x=>x.name==='BRRRR duplex');
+          if(p){
+            const net=p.value-Math.round(p.value*0.05)-Math.round(p.value*0.01)-p.debt-2600;
+            s.cash+=net; log('BRRRR duplex sold', net);
+            s.props=s.props.filter(x=>x.name!=='BRRRR duplex');
+          }
+          advance(3); dealEnd(s,true);
+        },
+        text:'You take the cash and the ordinary-income tax bill that comes with a property held under a year. Clean, final, and you no longer own the thing that was going to pay you every month for twenty years.',
+        lesson:{t:'Selling ends the compounding',b:'A sale converts an appreciating, amortising, income-producing asset into a taxable lump of cash. Sometimes that is exactly right. It is worth noticing that it is a decision rather than an outcome.'}}]}
   ]
 },
 
@@ -1196,21 +1932,26 @@ const Game = {
     S.sceneId = id;
     (sc.concept||[]).forEach(note);
     UI.hud(); UI.rail();
-    const sheet = sc.sheet ? `
+    const sh = typeof sc.sheet === 'function' ? sc.sheet(S) : sc.sheet;
+    const sheet = sh ? `
       <div class="sheet">
-        <div class="sheet-h">${sc.sheet.h}</div>
-        ${sc.sheet.rows.map((r,i)=>`<div class="sheet-row${i===sc.sheet.rows.length-1&&r[1]!=='—'&&sc.sheet.rows.length>3?' tot':''}"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}
+        <div class="sheet-h">${sh.h}</div>
+        ${sh.rows.map((r,i)=>`<div class="sheet-row${i===sh.rows.length-1&&r[1]!=='—'&&sh.rows.length>3?' tot':''}"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}
       </div>` : '';
     $('#sceneBox').innerHTML = `
       <p class="chapter">${sc.chapter}</p>
       <h2>${sc.title}</h2>
-      ${sc.body.map(b=>`<p class="body">${b}</p>`).join('')}
+      ${sc.body.map(b=>`<p class="body">${typeof b==='function'?b(S):b}</p>`).join('')}
       ${sheet}
       <div class="choices">
-        ${sc.choices.map((c,i)=>`
-          <button class="choice" onclick="Game.pick(${i})">
-            <strong>${c.label}</strong><small>${c.note}</small>
-          </button>`).join('')}
+        ${sc.choices.map((c,i)=>{
+          const ok = c.avail ? c.avail(S) : true;
+          const sub = ok ? c.note : (typeof c.why==='function' ? c.why(S) : (c.why||'Not available right now.'));
+          return `
+          <button class="choice" ${ok?`onclick="Game.pick(${i})"`:'disabled'}>
+            <strong>${c.label}</strong><small>${sub}</small>
+          </button>`;
+        }).join('')}
       </div>`;
   },
   pick(i){
@@ -1283,6 +2024,7 @@ const Game = {
         <div class="score"><i>Net worth</i><b>${money(nw)}</b><small>${gain>=0?'Up':'Down'} ${money(Math.abs(gain))} from ${money(start)}</small></div>
         <div class="score"><i>Liquidity</i><b style="color:${liq==='Thin'?'var(--loss)':liq==='Strong'?'var(--gain)':'inherit'}">${liq}</b><small>${money(S.cash)} reachable today. Lowest point was ${money(S.worstCash)}.</small></div>
         <div class="score"><i>Debt exposure</i><b>${money(exposure)}</b><small>Peaked at ${money(S.peakDebt)} across the run</small></div>
+        <div class="score"><i>Deals completed</i><b>${S.deals}</b><small>${S.deals>=3?'You ran a business.':S.deals===2?'You got a second at-bat, which is where the learning is.':'One deal in three years.'}</small></div>
         <div class="score"><i>Field notes</i><b>${S.notes.length}<span style="font-size:14px;color:var(--mute)">/${Object.keys(GLOSSARY).length}</span></b><small>${notesPct}% of the concepts in this game</small></div>
       </div>
 
