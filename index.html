@@ -2044,7 +2044,359 @@ const Game = {
       </div>`;
     UI.show('s-report');
   }
+}
+
+/* =====================================================================
+   VARIETY PACK — randomized openings, new scenes, market shocks
+   ===================================================================== */
+
+/* ---------------- opening variant pools ---------------- */
+const FLIP_1_VARIANTS = [
+  { sheetRows:[
+      ['1912 rowhome, Allentown · asking','$168,000'],
+      ['Split-level, Whitehall · asking','$262,000'],
+      ['Cape, Nazareth · asking','$205,000']
+    ],
+    choices:[
+      { label:'The Allentown rowhome at $168,000', note:'Cheapest entry. Oldest systems. Comps within three blocks are all over the map.',
+        deal:{name:'Rowhome',ask:163000,arv:262000,rehab:52000,dom:38},
+        text:'You put in an offer at $158,000 and settle at $163,000. On paper the spread looks enormous — a $262,000 ARV against a $163,000 purchase. On paper.',
+        lesson:{t:'Why the cheapest house is rarely the cheapest deal',b:'A low purchase price usually means the work is structural, not cosmetic. Knob-and-tube wiring, a 1950s stack, and a roof at the end of its life do not show up in the spread — they show up in month four.'} },
+      { label:'The Nazareth cape at $205,000', note:'Middle of the market. Tight comps. Less upside, less to go wrong.',
+        deal:{name:'Cape',ask:201000,arv:288000,rehab:34000,dom:26},
+        text:'You settle at $201,000. The comps here are tight — six near-identical capes sold within a half mile in the last four months, all between $282,000 and $294,000. You know your exit within about $12,000.',
+        lesson:{t:'Tight comps are worth paying for',b:'Confidence in the ARV is worth more than a wide spread. A deal with $60,000 of certain margin beats one with $99,000 of margin and a $40,000 error bar.'} },
+      { label:'The Whitehall split-level at $262,000', note:'Biggest ticket. Your $60,000 barely covers the down payment and points.',
+        deal:{name:'Split-level',ask:256000,arv:379000,rehab:58000,dom:31}, thin:true,
+        text:'You settle at $256,000. The numbers are the biggest you have ever signed, and the down payment plus points takes almost your entire cash position.',
+        lesson:{t:'Deal size and risk are the same axis',b:'A bigger project does not carry proportionally more risk — it carries more risk, because your reserve shrinks as your exposure grows. Running out of cash mid-renovation is the single most common way a flip fails.'} }
+    ]
+  },
+  { sheetRows:[
+      ['Twin, Easton · asking','$179,000'],
+      ['Ranch, Bath · asking','$238,000'],
+      ['Colonial, Emmaus · asking','$296,000']
+    ],
+    choices:[
+      { label:'The Easton twin at $179,000', note:'Shared wall. Noise and a neighbor who already hates contractors.',
+        deal:{name:'Twin',ask:174000,arv:271000,rehab:49000,dom:33},
+        text:'You settle at $174,000. The shared wall means every loud tool draws a visit from next door, and the neighbor mentions three previous flippers by name before you have even started demo.',
+        lesson:{t:'A twin has a stakeholder a detached house does not',b:'Party walls mean permits, noise ordinances, and a neighbor with standing to complain to the township. Budget goodwill the same way you budget contingency — you will need both.'} },
+      { label:'The Bath ranch at $238,000', note:'One level, easy layout, dated everything. A straightforward cosmetic job.',
+        deal:{name:'Ranch',ask:233000,arv:321000,rehab:38000,dom:24},
+        text:'You settle at $233,000. Nothing about the layout fights you — no load-bearing walls to move, no second floor to truck materials up. The whole renovation is cosmetic.',
+        lesson:{t:'A simple floor plan is worth paying for',b:'The cheapest renovation is the one with no structural surprises and no awkward logistics. A boring layout is a feature, not a compromise, when every week of labor costs you carrying interest.'} },
+      { label:'The Emmaus colonial at $296,000', note:'Top of your range. Best school district on the list, which the buyer pool will pay for.',
+        deal:{name:'Colonial',ask:289000,arv:412000,rehab:61000,dom:29}, thin:true,
+        text:'You settle at $289,000, stretching financing to the edge of what you qualify for. The school district alone adds buyers to your eventual pool that the other two addresses would never see.',
+        lesson:{t:'Buyer pool size is part of the deal',b:'A bigger pool of qualified buyers at resale means a faster sale and less negotiating leverage against you. It is worth paying up for — provided the stretch does not leave you without a cash cushion.'} }
+    ]
+  },
+  { sheetRows:[
+      ['Rowhome, Catasauqua · asking','$142,000'],
+      ['Bi-level, Hellertown · asking','$249,000'],
+      ['Farmhouse, Coopersburg · asking','$278,000']
+    ],
+    choices:[
+      { label:'The Catasauqua rowhome at $142,000', note:'Lowest price on the list. The borough has an aggressive rental-license inspection regime, even for a flip.',
+        deal:{name:'Rowhome',ask:137000,arv:228000,rehab:46000,dom:41},
+        text:'You settle at $137,000. The margin on paper is the widest of the three — and the borough requires a resale inspection before closing that catches things a normal buyer-paid inspection would not.',
+        lesson:{t:'Some municipalities inspect you, not just your buyer',b:'A few boroughs mandate a point-of-sale inspection independent of anything the buyer orders. It can require repairs you had not budgeted and delay a closing you were counting on.'} },
+      { label:'The Hellertown bi-level at $249,000', note:'Split entry, awkward but fixable. A fair deal with no story either way.',
+        deal:{name:'Bi-level',ask:244000,arv:339000,rehab:44000,dom:27},
+        text:'You settle at $244,000. It is an unremarkable deal in the best sense — the numbers work, the comps are clean, and nothing about it requires a story to explain.',
+        lesson:{t:'Boring deals are underrated',b:'Not every flip needs an angle. A fair price against a believable ARV with ordinary comps is the most repeatable version of this business, even though it makes for a dull story.'} },
+      { label:'The Coopersburg farmhouse at $278,000', note:'On 1.4 acres, well and septic instead of public utilities. A different inspection checklist entirely.',
+        deal:{name:'Farmhouse',ask:271000,arv:398000,rehab:57000,dom:35}, thin:true,
+        text:'You settle at $271,000. The well and septic add their own inspection and permitting requirements that a public-utility property never triggers, and a weak well test can unwind a buyer\u2019s financing at the last minute.',
+        lesson:{t:'Utilities are part of the deal, not a footnote',b:'Well and septic properties carry risks a buyer\u2019s lender cares about directly: flow rate, septic capacity, and age of system. Budget time and money for both tests before you are relying on their results to close.'} }
+    ]
+  }
+];
+
+const STR_1_VARIANTS = [
+  { propName:'Lake house', price:289000, loc:'near a lake about an hour north', grossEst:58000 },
+  { propName:'Ski chalet', price:331000, loc:'ten minutes from a ski area two hours north', grossEst:66000 },
+  { propName:'Riverfront cottage', price:247000, loc:'on the river about forty minutes east', grossEst:49000 }
+];
+
+const RENT_1_VARIANTS = [
+  { name:'Bethlehem duplex', price:312000, rent:3250, exp:1180 },
+  { name:'Allentown triplex', price:378000, rent:3900, exp:1540 },
+  { name:'Easton duplex', price:268000, rent:2850, exp:990 }
+];
+
+/* Pick and bake a flip_1 variant into SCENES.flip_1, preserving its id/next targets. */
+function applyFlipVariant(){
+  const v = FLIP_1_VARIANTS[Math.floor(Math.random()*FLIP_1_VARIANTS.length)];
+  SCENES.flip_1.sheet = { h:'On the table', rows: v.sheetRows };
+  SCENES.flip_1.choices[0] = mkFlipChoice(v.choices[0]);
+  SCENES.flip_1.choices[1] = mkFlipChoice(v.choices[1]);
+  SCENES.flip_1.choices[3] = mkFlipChoice(v.choices[2]);
+  // choices[2] stays the generic "screen all three" option but should reflect the same numbers in flip_screen
+  const maxOffer = d => Math.round(d.arv*0.7 - d.rehab);
+  SCENES.flip_screen.sheet = { h:'70% of ARV, minus rehab, versus asking', rows:[
+    [`${v.choices[0].deal.name} \u00b7 max offer ${money(maxOffer(v.choices[0].deal))}`, `asking ${money(v.choices[0].deal.ask)}`],
+    [`${v.choices[1].deal.name} \u00b7 max offer ${money(maxOffer(v.choices[1].deal))}`, `asking ${money(v.choices[1].deal.ask)}`],
+    [`${v.choices[2].deal.name} \u00b7 max offer ${money(maxOffer(v.choices[2].deal))}`, `asking ${money(v.choices[2].deal.ask)}`]
+  ]};
+}
+function mkFlipChoice(c){
+  return { label:c.label, note:c.note,
+    outcomes:[{ w:100, next:'flip_2', set:{deal:Object.assign({},c.deal, c.thin?{thin:true}:{})},
+      text:c.text, lesson:c.lesson }] };
+}
+
+function applyStrVariant(){
+  const v = STR_1_VARIANTS[Math.floor(Math.random()*STR_1_VARIANTS.length)];
+  S.flags.strVariant = v;
+  SCENES.str_1.body[0] = `You have found a three-bedroom ${v.loc}, listed at ${money(v.price)}. The listing platform's own estimator says it could gross ${money(v.grossEst)} a year.`;
+}
+
+function applyRentVariant(){
+  const v = RENT_1_VARIANTS[Math.floor(Math.random()*RENT_1_VARIANTS.length)];
+  S.flags.rentVariant = v;
+  const net = v.rent - v.exp;
+  SCENES.rent_1.body[0] = `A duplex in ${v.name.includes('triplex')?v.name.replace(' duplex',''):v.name} at ${money(v.price)}. ${v.name.includes('triplex')?'All three units are':'Both units are'} occupied, the leases are current, and the roof has nine years left. Nothing about it is interesting, which is a reasonable thing to want.`;
+  SCENES.rent_1.sheet = { h:'The building', rows:[
+    ['Purchase price', money(v.price)],
+    [`Gross rent, ${v.name.includes('triplex')?'all three units':'both units'}`, `${money(v.rent)} / mo`],
+    ['Taxes, insurance, water, maintenance reserve', `-${money(v.exp).slice(1)} / mo`],
+    ['Net before debt service', `${money(net)} / mo`]
+  ]};
+  // rescale the dollar amounts in the three choice outcomes proportionally to the base $312,000 case
+  const scale = v.price/312000;
+  const c = SCENES.rent_1.choices;
+  const roundTo = (n)=>Math.round(n/100)*100;
+  // Choice 0: investment loan 25% down
+  const down0 = roundTo(84000*scale);
+  c[0].outcomes[0].apply = s=>{
+    s.cash-=down0; log('Down payment + closing', -down0);
+    s.props.push({name:v.name, type:'rental', value:v.price, debt:roundTo(v.price*0.75), monthly:roundTo(400*scale), held:0});
+    advance(2);
+  };
+  // Choice 1: house hack
+  const down1 = roundTo(16000*scale);
+  c[1].outcomes[0].apply = s=>{
+    s.cash-=down1; log('Down payment + closing (owner-occupied)', -down1);
+    s.props.push({name:v.name+' (hack)', type:'rental', value:v.price, debt:roundTo(v.price*0.965), monthly:roundTo(-260*scale), held:0});
+    s.flags.hack=true; advance(2);
+  };
+}
+
+/* ---------------- market shocks (hub) ---------------- */
+const MARKET_SHOCKS = [
+  { id:'rateSpike', chance:0.30,
+    headline:'Rates jumped half a point this quarter.',
+    detail:'The lender sheet your broker sends over is noticeably worse than the one from your last deal. Anything you finance now costs more to carry every month.',
+    apply:s=>{ s.flags.rateShock = (s.flags.rateShock||0) + 0.01; } },
+  { id:'cashBuyers', chance:0.25,
+    headline:'Out-of-state cash buyers are active in the Valley again.',
+    detail:'Your agent mentions three of your last five showings also had an all-cash offer from a fund buying single-family rentals. It is harder to win a deal on price alone right now.',
+    apply:s=>{ s.flags.competition = true; } },
+  { id:'materialsDip', chance:0.20,
+    headline:'Lumber and appliance prices eased this quarter.',
+    detail:'Your contractor\u2019s supplier is finally quoting below last year\u2019s numbers. It will not last, but it helps right now.',
+    apply:s=>{ s.flags.materialsDiscount = true; } },
+  { id:'insuranceJump', chance:0.25,
+    headline:'Insurance renewal notices are running high this year.',
+    detail:'A carrier pulled out of writing new investment-property policies in the county. The ones still writing are charging noticeably more, across everything you own.',
+    apply:s=>{ s.props.forEach(p=>{ if(p.monthly!==undefined) p.monthly -= 35; }); } }
+];
+
+function maybeMarketShock(){
+  if(S.flags.shockThisHub) return null;
+  for(const shock of MARKET_SHOCKS){
+    if(Math.random() < shock.chance){
+      shock.apply(S);
+      S.flags.shockThisHub = true;
+      S.flags.shocksSeen = S.flags.shocksSeen || [];
+      S.flags.shocksSeen.push(shock.id);
+      return shock;
+    }
+  }
+  return null;
+}
+
+/* ---------------- new scene: contractor goes dark (flip) ---------------- */
+SCENES.flip_contractor_dark = {
+  chapter:'The flip \u00b7 month 3', title:'He stopped answering',
+  concept:['Carrying cost','Scope creep'],
+  body:[
+    "Your contractor finished the demo, pulled one draw, and then went quiet. No calls back for eleven days. You drive by and the dumpster has not moved.",
+    "Every day the house sits half-torn-apart is a day of interest with nothing to show for it, and the clock on your loan does not care why."
+  ],
+  choices:[
+    { label:'Fire him and hire a new crew', note:'Costs you the relationship, a new bid, and probably two more weeks of delay.',
+      outcomes:[
+        { w:60, next:'flip_4', apply:s=>{ s.cash-=3200; log('New crew mobilization + partial rebid',-3200); advance(1); },
+          text:'The new crew wants a week to re-scope what is already open before they will quote it, and their number comes in about 9% higher than the original bid for the same work. You eat the difference and move on.',
+          lesson:{t:'A fired contractor is an expensive contractor',b:'Any new crew prices in the risk of inheriting someone else\u2019s mess, and rightly so \u2014 they are liable for work they did not do. Vetting licensing, insurance, and references before signing the first contract is cheaper than switching mid-project.'} },
+        { w:40, next:'flip_lost', apply:s=>{ s.cash-=4100; log('New crew mobilization, deal unwound',-4100); advance(2); },
+          text:'By the time a new crew is lined up, your hard money term is six weeks from maturity and the lender will not extend without a hefty fee. You sell the project itself, at a loss, to another investor who has the time you do not.',
+          lesson:{t:'The loan clock does not pause for your problems',b:'Hard money terms are short on purpose. A contractor crisis that eats a month of that term can force you to sell a half-finished project into a buyer\u2019s market of exactly one: someone who knows you are out of time.'} }
+      ]},
+    { label:'Pay him to finish before the next draw', note:'Reward the behavior you are worried about. Sometimes it is still the fastest way through.',
+      outcomes:[
+        { w:50, next:'flip_4', apply:s=>{ s.cash-=2000; log('Advance payment to restart work',-2000); advance(1); },
+          text:'The advance gets him back on site within three days. He finishes the rough-in on schedule and never explains where he was.',
+          lesson:{t:'Sometimes the fast path and the comfortable path diverge',b:'Paying ahead of a draw schedule is generally a bad habit \u2014 it removes your leverage. It can still be the correct call once, if the alternative is a longer, costlier delay than the risk you are taking on.'} },
+        { w:50, next:'flip_contractor_dark2', apply:s=>{ s.cash-=2000; log('Advance payment, no return',-2000); advance(1); },
+          text:'He cashes the advance and goes quiet again. You have now paid for work you cannot see, twice.',
+          lesson:{t:'A pattern is not a string of unlucky coincidences',b:'One missed call is an emergency. A second one, after you already paid ahead to fix the first, is information about how this contractor operates. React to the pattern, not the excuse.'} }
+      ]},
+    { label:'Go to the site and have the conversation in person', note:'No shortcuts here \u2014 just showing up.',
+      outcomes:[{ w:100, next:'flip_4', apply:s=>{ advance(1); },
+        text:'He answers the door at his own job. It turns out he double-booked three projects on the same crew and yours was losing. You agree on a revised schedule with a daily text check-in, which he actually keeps.',
+        lesson:{t:'Overbooked is the most common reason a contractor disappears',b:'It is rarely malice \u2014 it is usually a crew spread across too many jobs, with yours as the one that can slip without an immediate consequence to them. A direct conversation and a visible check-in routine fixes more of these than firing does.'} }]}
+  ]
 };
+SCENES.flip_contractor_dark2 = {
+  chapter:'The flip \u00b7 month 4', title:'Twice is a pattern',
+  body:["Paying ahead of schedule did not work the second time either. The dumpster still has not moved and your hard money clock is now the loudest number in the deal."],
+  choices:[
+    { label:'Cut your losses and hire a new crew now', note:'Expensive today. Cheaper than a third missed draw.',
+      outcomes:[{ w:100, next:'flip_4', apply:s=>{ s.cash-=3800; log('New crew mobilization, late switch',-3800); advance(2); },
+        text:'The switch costs you six weeks and nearly $4,000 you had not budgeted, and the new crew finishes what the first one started. You will remember this contractor\u2019s name for a long time.',
+        lesson:{t:'The second chance is where the real cost hides',b:'The first delay is a bad week. The second one, after you already paid to fix the first, is the deal\u2019s whole contingency budget gone before the renovation is even half done.'} }]}
+  ]
+};
+
+/* ---------------- new scene: HOA / noise complaint (STR) ---------------- */
+SCENES.str_hoa_complaint = {
+  chapter:'Short-term rental \u00b7 month 7', title:'A letter from the association',
+  concept:['STR ordinance','Occupancy'],
+  body:[
+    "A certified letter arrives from the homeowners' association. Two guests parked across a neighbor's driveway during a weekend group booking, and someone photographed a trash can left at the curb four days after pickup.",
+    "The HOA's rental rider allows leases of 30 days or more without board approval. It says nothing explicit about nightly rentals, which the board is now treating as grounds to fine you rather than as an oversight in their own document."
+  ],
+  choices:[
+    { label:'Hire an attorney to read the covenant literally', note:'$1,800. The document may simply not prohibit this.',
+      outcomes:[
+        { w:55, next:'str_4', apply:s=>{ s.cash-=1800; log('HOA covenant review',-1800); advance(1); s.flags.hoaWon=true; },
+          text:'The attorney\u2019s letter back to the board is two paragraphs: the covenant defines a "lease" by duration, not by booking platform, and nightly stays that accumulate past 30 days a year do not violate it on its face. The board drops the fine rather than litigate a document they wrote carelessly.',
+          lesson:{t:'An HOA\u2019s authority is only as strong as its own paperwork',b:'Associations enforce aggressively and are not always right. A covenant written before short-term platforms existed often has real gaps, and testing them in writing is far cheaper than assuming the board is correct.'} },
+        { w:45, next:'str_crunch', apply:s=>{ s.cash-=1800; log('HOA covenant review',-1800); advance(2); s.props.forEach(p=>{if(p.type==='str') p.monthly -= 180;}); },
+          text:'The covenant turns out to define "residential use" broadly enough to cover short-term guests, and the board amends the rules formally at the next meeting with a $200/month compliance fee for any unit renting under 30 days.',
+          lesson:{t:'A board can rewrite the rules while you are reading the old ones',b:'HOA covenants can be amended by a vote, often with less notice than a municipal ordinance. An association hostile to short-term rentals has a faster path to shutting you down than the township does.'} }
+      ]},
+    { label:'Add stricter house rules and a parking map for guests', note:'Cheap. Treats this as an operations problem, not a legal one.',
+      outcomes:[{ w:100, next:'str_4', apply:s=>{ advance(1); s.flags.hoaWon=true; },
+        text:'You add a laminated parking map inside the door, a trash pickup reminder in the automated checkout message, and a $150 flat fee for any violation charged to the guest\u2019s card. The complaints stop within a month.',
+        lesson:{t:'Some regulatory risk is actually an operations problem',b:'Not every complaint is a sign the business model is in danger. A clear house manual and automated guest communication solve a surprising share of what looks, on first read of a certified letter, like an existential threat.'} }]}
+  ]
+};
+
+/* ---------------- new scene: tenant wants to buy (rental) ---------------- */
+SCENES.rent_tenant_buy = {
+  chapter:'The rental \u00b7 year two', title:'Your tenant wants to buy it',
+  concept:['Cash-on-cash','Disposition cost'],
+  body:[
+    "Your tenant of fourteen months knocks on a Saturday, not to report a problem but with an offer: she wants to buy the place, has a pre-approval letter from her credit union, and would rather not move.",
+    "Her offer is fair \u2014 close to what a listing would fetch after you account for the commission you would not have to pay her directly \u2014 and it comes with no showings, no vacancy, and no uncertainty about who the next owner will be."
+  ],
+  sheet:{h:'Sell to her vs. list it',rows:[
+    ['Her offer, no agent on either side','98% of your estimated list price'],
+    ['List it: 5% commission + carrying vacancy','Net roughly 91% of list price, 2\u20134 months later']
+  ]},
+  choices:[
+    { label:'Accept her offer directly', note:'Lower friction, no commission, no vacancy. You lose some upside if the market is still climbing.',
+      outcomes:[{ w:100, next:'hub', apply:s=>{
+          const p = s.props.find(x=>x.type==='rental' || x.type==='rental_hack');
+          if(p){
+            const sale = Math.round(p.value*0.98);
+            const net = sale - p.debt - 2400;
+            s.props = s.props.filter(x=>x!==p);
+            s.cash += net; log('Direct sale to tenant', net);
+          }
+          advance(1); s.deals++; s.wins++;
+        },
+        text:'You settle with a title company and no agents involved on either side, saving roughly 5% of the sale price between you. She moves nothing, you carry no vacancy, and the whole transaction closes in three weeks.',
+        lesson:{t:'A known buyer is worth a discount from an unknown one',b:'The commission you save and the vacancy you avoid are real money, and both come from removing uncertainty rather than from the price itself. A slightly lower number with no risk is frequently the better trade.'} }]},
+    { label:'Thank her, but list it to see what the open market pays', note:'Possibly more money. Also an empty unit, a listing, and a tenant who now resents you a little.',
+      outcomes:[
+        { w:50, next:'hub', apply:s=>{
+            const p = s.props.find(x=>x.type==='rental' || x.type==='rental_hack');
+            if(p){
+              const sale = Math.round(p.value*1.06);
+              const net = sale - Math.round(sale*0.05) - Math.round(sale*0.01) - p.debt - 2400;
+              s.props = s.props.filter(x=>x!==p);
+              s.cash += net; log('Open-market sale, after vacancy & costs', net);
+            }
+            advance(3); s.deals++; s.wins++;
+          },
+          text:'A bidding situation gets you 6% over her number. After commission, transfer tax, and two months of vacancy while it closed, the net is close to what she offered \u2014 slightly ahead, after a longer wait and a tenant who moved out early and texts you less now.',
+          lesson:{t:'The open market\u2019s higher number is a gross number',b:'A higher sale price is not automatically a higher net. Commission, transfer tax, and vacancy all come out of the top line, and sometimes a lower offer is the higher number after costs.'} },
+        { w:50, next:'hub', apply:s=>{
+            const p = s.props.find(x=>x.type==='rental' || x.type==='rental_hack');
+            if(p){
+              const sale = Math.round(p.value*1.01);
+              const net = sale - Math.round(sale*0.05) - Math.round(sale*0.01) - p.debt - 2400 - 1900;
+              s.props = s.props.filter(x=>x!==p);
+              s.cash += net; log('Open-market sale, slow + vacant', net);
+            }
+            advance(4);
+          },
+          text:'It sits on the market for three months before an offer close to list finally comes in. Between the vacancy, the commission, the transfer tax, and a price concession at inspection, the net lands below what your tenant offered you on a Saturday morning for free.',
+          lesson:{t:'Turning down a sure thing costs money even when nothing goes wrong',b:'This is the unlucky roll of a reasonable decision, not a mistake \u2014 listing was a defensible bet. But it is the outcome that happens often enough that "try the open market first" is not free optionality; it has a real expected cost in vacancy and commission.'} }
+      ]}
+  ]
+};
+
+/* ---------------- hub: market shock + new paths wired in ---------------- */
+const _origHubChoices = SCENES.hub.choices.slice();
+SCENES.hub.body = [
+  s=>`Month ${s.month}. You have <strong>${36-s.month} months</strong> before the three years are up and <strong>${money(s.cash)}</strong> you can reach today.`,
+  s=>s.deals>1
+    ? "You are not learning the business any more. You are running it, which is a different and much quieter activity."
+    : "The first one is done. Whatever it taught you, it taught you at a cost, and the only way to find out whether the lesson took is to do it again with the clock still running.",
+  s=>s.flags.lastShock ? `<em>${s.flags.lastShock.headline}</em> ${s.flags.lastShock.detail}` : "What is available to you now is set by two things: how much cash you can actually reach, and how many months are left to see a deal through."
+];
+
+/* ---------------- "seen scenes" tracker for variety on replay ---------------- */
+function markSeen(id){ S.flags.seen = S.flags.seen || {}; S.flags.seen[id] = (S.flags.seen[id]||0) + 1; }
+
+/* ---------------- wire-up: patch begin()/pick() to use the new content ---------------- */
+const _origBegin = Game.begin.bind(Game);
+Game.begin = function(id){
+  if(id==='flip') applyFlipVariant();
+  if(id==='str') applyStrVariant();
+  if(id==='rental') applyRentVariant();
+  S.flags.shockThisHub = false;
+  _origBegin(id);
+};
+
+const _origRender = Game.render.bind(Game);
+Game.render = function(id){
+  markSeen(id);
+  if(id==='hub'){
+    const shock = maybeMarketShock();
+    S.flags.lastShock = shock || null;
+  }
+  return _origRender(id);
+};
+
+const _origPick = Game.pick.bind(Game);
+Game.pick = function(i){
+  const sc = SCENES[S.sceneId];
+  const ch = sc.choices[i];
+  // Divert a handful of known junctions into new scenario content some of the time,
+  // without touching the original outcome tables.
+  if(S.sceneId==='flip_3' && !S.flags._divertedContractor && Math.random()<0.35){
+    S.flags._divertedContractor = true;
+    ch.outcomes.forEach(o=>{ if(o.next==='flip_4') o._savedNext = o._savedNext || o.next, o.next='flip_contractor_dark'; });
+  }
+  if(S.sceneId==='str_3' && !S.flags._divertedHoa && Math.random()<0.35){
+    S.flags._divertedHoa = true;
+    ch.outcomes.forEach(o=>{ if(o.next==='str_4') o._savedNext = o._savedNext || o.next, o.next='str_hoa_complaint'; });
+  }
+  if(S.sceneId==='hub' && S.deals>=1 && !S.flags._offeredTenantBuy && S.props.some(p=>p.type==='rental'||p.type==='rental_hack') && Math.random()<0.4){
+    S.flags._offeredTenantBuy = true;
+    return Game.render('rent_tenant_buy');
+  }
+  return _origPick(i);
+};
+;
 
 /* ---------------- boot ---------------- */
 orbitSVG($('#heroOrbit'), [
